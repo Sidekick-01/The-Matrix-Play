@@ -129,6 +129,7 @@ io.on("connection", socket => {
         })
 
         socket.gameProcess = py
+        socket.emit("game-started", game)
 
         py.stdout.on("data", data => {
             socket.emit("game-output", data.toString())
