@@ -1,4 +1,3 @@
-
 const PUBLISH_KEY = "pub-c-ccba8ff1-0b20-4eb6-b515-d32ef482218a";
 const SUBSCRIBE_KEY = "sub-c-616010cc-d858-479b-86b8-0b7db5a1cb46";
 
@@ -25,37 +24,46 @@ function startMatrix() {
     });
 
     const input = document.querySelector(".command-inner input");
+    if (!input) {
+    console.log("ERROR: Command input not found!");
+    return;
+}
     const monitors = document.querySelectorAll(".monitor");
     const onlinePlayers = new Set([username]);
 
     
-    function updatePlayers() {
-        const statuses = document.querySelectorAll(".monitor .status");
+    
+function updatePlayers() {
+    monitors.forEach((monitor, index) => {
+        const status = monitor.querySelector(".status");
+        const profile = monitor.querySelector(".profile");
 
-        monitors.forEach((monitor, index) => {
-            const status = monitor.querySelector(".status");
-            const profile = monitor.querySelector(".profile");
+        if (index === 2) {
+            status.textContent = username + " (YOU) - ACTIVE";
+            status.classList.remove("dim");
+            profile.textContent = "{oo}";
+            return;
+        }
 
-            if (index === 2) {
-                status.textContent = username + " (YOU) k ACTIVE";
-                profile.textContent = "{oo}";
-                return;
-            }
+        const players = [...onlinePlayers].filter(
+            player => player !== username
+        );
 
-            const players = [...onlinePlayers].filter(
-                player => player !== username);
+        const slot = index < 2 ? index : index - 1;
+        const player = players[slot];
 
-            const player = players[index < 2 ? index : index - 3];
+        if (player) {
+            status.textContent = player + " - ONLINE";
+            status.classList.remove("dim");
+            profile.textContent = player.slice(0, 4).toUpperCase();
+        } else {
+            status.textContent = "EMPTY SLOT";
+            status.classList.add("dim");
+            profile.textContent = "(--)";
+        }
+    });
+}
 
-            if (player) {
-                status.textContent = player + " k ONLINE";
-                profile.textContent = player.slice(0, 4).toUpperCase();
-            } else {
-                status.textContent = "EMPTY SLOT";
-                profile.textContent = "(--)";
-            }
-        });
-    }
 
     
     function showMessage(text) {
@@ -89,19 +97,18 @@ function startMatrix() {
         },
 
         presence: event => {
-            if (event.action === "join") {
-                onlinePlayers.add(event.uuid);
-            }
+    if (event.action === "join") {
+        onlinePlayers.add(event.uuid);
+    }
 
-            if (
-                event.action === "leave" ||
-                event.action === "timeout"
-            ) {
-                onlinePlayers.delete(event.uuid);
-            }
+    if (event.action === "leave" || event.action === "timeout") {
+        onlinePlayers.delete(event.uuid);
+    }
 
-            updatePlayers();
-        },
+    updatePlayers();
+},
+
+        
 
         status: event => {
             if (event.category === "PNConnectedCategory") {
@@ -116,16 +123,33 @@ function startMatrix() {
 
 
     pubnub.subscribe({
-        channels: [CHANNEL],
-        withPresence: true
+    channels: [CHANNEL],
+    withPresence: true
+});
+
+pubnub.hereNow({
+    channels: [CHANNEL],
+    includeUUIDs: true
+}).then(response => {
+
+    const players = response.channels[CHANNEL].occupants;
+
+    players.forEach(player => {
+        onlinePlayers.add(player.uuid);
     });
 
     updatePlayers();
+
+}).catch(error => {
+    console.log("Could not load players:", error);
+});
+
+updatePlayers();
     
     input.addEventListener("keydown", async event => {
         if (event.key !== "Enter") return;
 
-        const text = input.ariaValueMax.trim();
+        const text = input.value.trim();
 
         if (!text) return;
 
