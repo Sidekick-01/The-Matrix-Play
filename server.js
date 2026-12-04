@@ -46,6 +46,39 @@ function updatePlayers() {
     }
 }
 
+
+function sendRoomMessage(roomCode, data) {
+
+    if (!rooms.has(roomCode)) return
+
+    io.to(roomCode).emit("msg", data)
+}
+
+
+function removePlayerFromRoom(socket) {
+
+    const room = rooms.get(socket.roomCode)
+
+    if (!room) return
+
+    room.players.delete(socket.id)
+
+    socket.leave(socket.roomCode)
+
+    sendRoomMessage(socket.roomCode, {
+        name: "SYSTEM",
+        text: socket.username + " left the squad."
+    })
+
+    if (room.code !== GLOBAL_ROOM && room.players.size === 0) {
+        rooms.delete(room.code)
+    }
+
+    socket.roomCode = null
+
+    updatePlayers()
+}
+
 io.on("connection", socket => {
 
     socket.on("join", name => {
@@ -83,7 +116,7 @@ io.on("connection", socket => {
 
         updatePlayers()
 
-        io.to(GLOBAL_ROOM).emit("msg", {
+        sendRoomMessage(GLOBAL_ROOM, {
             name: "SYSTEM",
             text: name + " joined the squad."
         })
@@ -106,6 +139,7 @@ io.on("connection", socket => {
 
             const target = [...io.sockets.sockets.values()].find(
                 player => player.username &&
+                    player.roomCode === socket.roomCode &&
                     player.username.toLowerCase() === targetName
             )
 
@@ -203,19 +237,7 @@ io.on("connection", socket => {
     socket.on("disconnect", () => {
 
         if (socket.username) {
-
-            const room = rooms.get(socket.roomCode)
-
-            if (room) {
-                room.players.delete(socket.id)
-
-                io.to(socket.roomCode).emit("msg", {
-                    name: "SYSTEM",
-                    text: socket.username + " left the squad."
-                })
-            }
-
-            updatePlayers()
+            removePlayerFromRoom(socket)
         }
 
         if (socket.gameProcess) {
