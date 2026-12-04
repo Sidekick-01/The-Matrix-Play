@@ -1,9 +1,4 @@
 
-const PUBLISH_KEY = "pub-c-ccba8ff1-0b20-4eb6-b515-d32ef482218a";
-const SUBSCRIBE_KEY = "sub-c-616010cc-d858-479b-86b8-0b7db5a1cb46";
-
-const CHANNEL = "matrix-play-lobby";
-
 const username = prompt("Enter your squad username:")?.trim();
 
 if (!username) {
@@ -12,17 +7,9 @@ if (!username) {
     startMatrix();
 }
 
-
 function startMatrix() {
 
-    const pubnub = new PubNub({
-        publishKey: PUBLISH_KEY,
-        subscribeKey: SUBSCRIBE_KEY,
-        userId: username
-    });
-
     const socket = io();
-
     const input = document.querySelector(".command-inner input");
     const monitors = document.querySelectorAll(".monitor");
 
@@ -31,35 +18,31 @@ function startMatrix() {
         return;
     }
 
-    const onlinePlayers = new Set([username]);
-
-
-    function showMessage(text) {
+    function showMessage(data) {
 
         const chat = monitors[2].querySelector(".chat");
 
-        if (!chat) return;
+        if (!chat || !data) return;
 
         const line = document.createElement("div");
-        line.textContent = text;
+
+        if (data.private) {
+            line.textContent = "[PRIVATE] " + data.name + ": " + data.text;
+        } else {
+            line.textContent = data.name + ": " + data.text;
+        }
 
         chat.appendChild(line);
         chat.scrollTop = chat.scrollHeight;
     }
 
-
-    function updatePlayers() {
-
-        const others = [...onlinePlayers].filter(
-            player => player !== username
-        );
+    function updatePlayers(others) {
 
         const positions = [0, 1, 3, 4];
 
         positions.forEach((position, index) => {
 
             const monitor = monitors[position];
-
             const status = monitor.querySelector(".status");
             const profile = monitor.querySelector(".profile");
             const chat = monitor.querySelector(".chat");
@@ -81,7 +64,6 @@ function startMatrix() {
                 : "Waiting for player...";
         });
     }
-
 
     function makeGameWindow() {
 
@@ -145,7 +127,6 @@ function startMatrix() {
         document.head.appendChild(style);
 
         const windowBox = document.createElement("div");
-
         windowBox.id = "game-window";
 
         windowBox.innerHTML = `
@@ -176,21 +157,29 @@ function startMatrix() {
             if (!value) return;
 
             socket.emit("game-input", value);
-
             gameInput.value = "";
         });
     }
-
 
     socket.on("connect", () => {
         socket.emit("join", username);
     });
 
+    socket.on("connect_error", () => {
+        console.error("Could not connect to Matrix server.");
+    });
 
     socket.on("join-error", message => {
         alert(message);
     });
 
+    socket.on("users", others => {
+        updatePlayers(others);
+    });
+
+    socket.on("msg", data => {
+        showMessage(data);
+    });
 
     socket.on("game-output", text => {
 
@@ -202,7 +191,6 @@ function startMatrix() {
         output.scrollTop = output.scrollHeight;
     });
 
-
     socket.on("game-ended", () => {
 
         const gameInput = document.querySelector("#game-input");
@@ -213,7 +201,6 @@ function startMatrix() {
         }
     });
 
-
     socket.on("game-started", title => {
 
         const name = document.querySelector("#game-name");
@@ -223,75 +210,7 @@ function startMatrix() {
         if (output) output.textContent = "";
     });
 
-
-    pubnub.addListener({
-
-        message: event => {
-
-            const message = event.message;
-
-            if (!message || !message.sender || !message.text) return;
-            if (message.type !== "chat") return;
-
-            showMessage(message.sender + ": " + message.text);
-        },
-
-
-        presence: event => {
-
-            if (event.action === "join") {
-                onlinePlayers.add(event.uuid);
-                showMessage("SYSTEM: " + event.uuid + " joined the squad.");
-            }
-
-            if (event.action === "leave" || event.action === "timeout") {
-                onlinePlayers.delete(event.uuid);
-                showMessage("SYSTEM: " + event.uuid + " left the squad.");
-            }
-
-            updatePlayers();
-        },
-
-
-        status: event => {
-
-            if (event.category === "PNConnectedCategory") {
-                showMessage("SYSTEM: Connected to the squad.");
-            }
-
-            if (event.category === "PNNetworkDownCategory") {
-                showMessage("SYSTEM: Connection lost.");
-            }
-        }
-    });
-
-
-    pubnub.subscribe({
-        channels: [CHANNEL],
-        withPresence: true
-    });
-
-
-    pubnub.hereNow({
-        channels: [CHANNEL],
-        includeUUIDs: true
-    }).then(response => {
-
-        const occupants = response.channels[CHANNEL]?.occupants || [];
-
-        occupants.forEach(player => {
-            onlinePlayers.add(player.uuid);
-        });
-
-        updatePlayers();
-
-    }).catch(console.error);
-
-
-    updatePlayers();
-
-
-    input.addEventListener("keydown", async event => {
+    input.addEventListener("keydown", event => {
 
         if (event.key !== "Enter") return;
 
@@ -299,26 +218,9 @@ function startMatrix() {
 
         if (!text) return;
 
-        try {
-
-            await pubnub.publish({
-                channel: CHANNEL,
-                message: {
-                    type: "chat",
-                    sender: username,
-                    text: text
-                }
-            });
-
-            input.value = "";
-
-        } catch (error) {
-
-            console.error(error);
-            showMessage("SYSTEM: Message failed.");
-        }
+        socket.emit("msg", text);
+        input.value = "";
     });
-
 
     document.querySelectorAll(".game-btn").forEach(button => {
 
@@ -329,7 +231,6 @@ function startMatrix() {
             if (!title) return;
 
             makeGameWindow();
-
             socket.emit("play-game", title);
         });
     });
