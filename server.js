@@ -19,11 +19,26 @@ const games = {
     "Guess_the_number": "guess_the_number.py"
 }
 
-const players = new Map()
+const GLOBAL_ROOM = "GLOBAL"
+
+const rooms = new Map()
+
+rooms.set(GLOBAL_ROOM, {
+    code: GLOBAL_ROOM,
+    players: new Map()
+})
 
 function updatePlayers() {
+
     for (const socket of io.sockets.sockets.values()) {
-        const others = [...players.entries()]
+
+        if (!socket.username) continue
+
+        const room = rooms.get(socket.roomCode)
+
+        if (!room) continue
+
+        const others = [...room.players.entries()]
             .filter(([id]) => id !== socket.id)
             .map(([, name]) => name)
 
@@ -34,6 +49,7 @@ function updatePlayers() {
 io.on("connection", socket => {
 
     socket.on("join", name => {
+
         if (socket.username) return
         if (typeof name !== "string") return
 
@@ -41,36 +57,47 @@ io.on("connection", socket => {
 
         if (!name) return
 
-        if ([...players.values()].some(
+        const allPlayers = [...rooms.values()]
+            .flatMap(room => [...room.players.values()])
+
+        if (allPlayers.some(
             player => player.toLowerCase() === name.toLowerCase()
         )) {
             socket.emit("join-error", "Username already taken.")
             return
         }
 
-        if (players.size >= 5) {
-            socket.emit("join-error", "The squad is full.")
+        const room = rooms.get(GLOBAL_ROOM)
+
+        if (room.players.size >= 5) {
+            socket.emit("join-error", "The global lobby is full.")
             return
         }
 
         socket.username = name
-        players.set(socket.id, name)
+        socket.roomCode = GLOBAL_ROOM
+
+        socket.join(GLOBAL_ROOM)
+
+        room.players.set(socket.id, name)
 
         updatePlayers()
 
-        io.emit("msg", {
+        io.to(GLOBAL_ROOM).emit("msg", {
             name: "SYSTEM",
             text: name + " joined the squad."
         })
     })
 
     socket.on("msg", text => {
+
         if (!socket.username || typeof text !== "string") return
 
         text = text.trim().slice(0, 500)
         if (!text) return
 
         if (text.startsWith("/")) {
+
             const space = text.indexOf(" ")
             if (space < 2) return
 
@@ -101,13 +128,14 @@ io.on("connection", socket => {
             return
         }
 
-        io.emit("msg", {
+        io.to(socket.roomCode).emit("msg", {
             name: socket.username,
             text
         })
     })
 
     socket.on("play-game", game => {
+
         if (!socket.username || typeof game !== "string") return
 
         const file = games[game]
@@ -156,6 +184,7 @@ io.on("connection", socket => {
     })
 
     socket.on("game-input", text => {
+
         if (typeof text !== "string") return
         if (!socket.gameProcess || !socket.gameProcess.stdin) return
         if (text.length > 200) return
@@ -163,14 +192,28 @@ io.on("connection", socket => {
         socket.gameProcess.stdin.write(text + "\n")
     })
 
-    socket.on("disconnect", () => {
-        if (socket.username) {
-            players.delete(socket.id)
+    socket.on("stop-game", () => {
 
-            io.emit("msg", {
-                name: "SYSTEM",
-                text: socket.username + " left the squad."
-            })
+        if (socket.gameProcess) {
+            socket.gameProcess.kill()
+            socket.gameProcess = null
+        }
+    })
+
+    socket.on("disconnect", () => {
+
+        if (socket.username) {
+
+            const room = rooms.get(socket.roomCode)
+
+            if (room) {
+                room.players.delete(socket.id)
+
+                io.to(socket.roomCode).emit("msg", {
+                    name: "SYSTEM",
+                    text: socket.username + " left the squad."
+                })
+            }
 
             updatePlayers()
         }
