@@ -28,6 +28,17 @@ rooms.set(GLOBAL_ROOM, {
     players: new Map()
 })
 
+function createRoomCode() {
+
+    let code
+
+    do {
+        code = "MATRIX" + Math.floor(1000 + Math.random() * 9000)
+    } while (rooms.has(code))
+
+    return code
+}
+
 function updatePlayers() {
 
     for (const socket of io.sockets.sockets.values()) {
@@ -77,6 +88,32 @@ function removePlayerFromRoom(socket) {
     socket.roomCode = null
 
     updatePlayers()
+}
+
+
+function movePlayerToRoom(socket, roomCode) {
+
+    const oldRoom = rooms.get(socket.roomCode)
+    const newRoom = rooms.get(roomCode)
+
+    if (!oldRoom || !newRoom) return false
+    if (newRoom.players.size >= 5) return false
+
+    removePlayerFromRoom(socket)
+
+    socket.roomCode = roomCode
+    socket.join(roomCode)
+
+    newRoom.players.set(socket.id, socket.username)
+
+    sendRoomMessage(roomCode, {
+        name: "SYSTEM",
+        text: socket.username + " joined the squad."
+    })
+
+    updatePlayers()
+
+    return true
 }
 
 io.on("connection", socket => {
@@ -129,7 +166,27 @@ io.on("connection", socket => {
         text = text.trim().slice(0, 500)
         if (!text) return
 
-        if (text.startsWith("/")) {
+        if (text === "/room create") {
+
+            const code = createRoomCode()
+
+            rooms.set(code, {
+                code: code,
+                players: new Map()
+            })
+
+            if (movePlayerToRoom(socket, code)) {
+
+                socket.emit("msg", {
+                    name: "SYSTEM",
+                    text: "Room created! Your room code is " + code
+                })
+            }
+
+            return
+        }
+
+        if (text.startsWith("/") && !text.startsWith("/room ")) {
 
             const space = text.indexOf(" ")
             if (space < 2) return
