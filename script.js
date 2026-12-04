@@ -20,21 +20,26 @@ function startMatrix() {
 
     function showMessage(data) {
 
-        const chat = monitors[2].querySelector(".chat");
+    const chat = monitors[2].querySelector(".chat");
 
-        if (!chat || !data) return;
+    if (!chat || !data) return;
 
-        const line = document.createElement("div");
-
-        if (data.private) {
-            line.textContent = "[PRIVATE] " + data.name + ": " + data.text;
-        } else {
-            line.textContent = data.name + ": " + data.text;
-        }
-
-        chat.appendChild(line);
-        chat.scrollTop = chat.scrollHeight;
+    if (!chat.dataset.started) {
+        chat.textContent = "";
+        chat.dataset.started = "true";
     }
+
+    const line = document.createElement("div");
+
+    if (data.private) {
+        line.textContent = "[PRIVATE] " + data.name + ": " + data.text;
+    } else {
+        line.textContent = data.name + ": " + data.text;
+    }
+
+    chat.appendChild(line);
+    chat.scrollTop = chat.scrollHeight;
+}
 
     function updatePlayers(others) {
 

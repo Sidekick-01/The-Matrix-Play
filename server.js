@@ -186,7 +186,50 @@ io.on("connection", socket => {
             return
         }
 
-        if (text.startsWith("/") && !text.startsWith("/room ")) {
+        if (text.toLowerCase().startsWith("/room join ")) {
+
+            const code = text.split(/\s+/)[2]?.toUpperCase()
+
+            if (!code || code === GLOBAL_ROOM || !rooms.has(code)) {
+                socket.emit("msg", {
+                    name: "SYSTEM",
+                    text: "Room not found. Check the room code."
+                })
+                return
+            }
+
+            const room = rooms.get(code)
+
+            if (room.players.size >= 5) {
+                socket.emit("msg", {
+                    name: "SYSTEM",
+                    text: "This room is full."
+                })
+                return
+            }
+
+            if (socket.roomCode === code) {
+                socket.emit("msg", {
+                    name: "SYSTEM",
+                    text: "You are already in this room."
+                })
+                return
+            }
+
+            movePlayerToRoom(socket, code)
+            return
+        }
+
+        if (text.startsWith("/room")) {
+
+            socket.emit("msg", {
+                name: "SYSTEM",
+                text: "Use /room create or /room join ROOMCODE"
+            })
+            return
+        }
+
+        if (text.startsWith("/")) {
 
             const space = text.indexOf(" ")
             if (space < 2) return
