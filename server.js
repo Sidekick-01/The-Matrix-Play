@@ -249,12 +249,31 @@ io.on("connection", socket => {
             movePlayerToRoom(socket, code);
             return;
         }
+        if (text.toLowerCase() === "/room info") {
+
+    const room = rooms.get(socket.roomCode);
+
+    if (!room) {
+        socket.emit("msg", {
+            name: "SYSTEM",
+            text: "You are not currently in a room."
+        });
+        return;
+    }
+
+    socket.emit("msg", {
+        name: "SYSTEM",
+        text: "Room: " + room.code + " | Players: " + room.players.size + "/5"
+    });
+
+    return;
+}
 
         if (text.startsWith("/room")) {
 
             socket.emit("msg", {
                 name: "SYSTEM",
-                text: "Use /room create, /room join ROOMCODE or /room leave"
+                text: "Use /room create, /room join ROOMCODE, /room leave or /room info"
             });
             return;
         }
