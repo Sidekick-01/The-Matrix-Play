@@ -26,7 +26,7 @@ So thats how The Matrix Play started.
 
 ### How to use
 
-Just visit this link: (YOUR WEBSITE LINK)
+Just visit this link: (https://the-matrix-play.onrender.com)
 
 Enter your username and join the global lobby.
 
