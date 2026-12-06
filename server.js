@@ -38,25 +38,26 @@ function createRoomCode() {
 
     return code
 }
-
 function updatePlayers() {
 
     for (const socket of io.sockets.sockets.values()) {
 
-        if (!socket.username) continue
+        if (!socket.username) continue;
 
-        const room = rooms.get(socket.roomCode)
+        const room = rooms.get(socket.roomCode);
 
-        if (!room) continue
+        if (!room) {
+            socket.emit("users", []);
+            continue;
+        }
 
         const others = [...room.players.entries()]
             .filter(([id]) => id !== socket.id)
-            .map(([, name]) => name)
+            .map(([, name]) => name);
 
-        socket.emit("users", others)
+        socket.emit("users", others);
     }
 }
-
 
 function sendRoomMessage(roomCode, data) {
 
