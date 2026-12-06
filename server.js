@@ -269,7 +269,7 @@ io.on("connection", socket => {
     return;
 }
 
-        if (text.startsWith("/room")) {
+        if (text.toLowerCase().startsWith("/room")) {
 
             socket.emit("msg", {
                 name: "SYSTEM",
