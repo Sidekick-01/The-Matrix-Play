@@ -1,1 +1,17 @@
+## Reviewer Notes
 
+Hey!
+
+My project was originally started around March for Flavourtown, but then my exams started, so I dropped it. Around June, I restarted it and began working on it again.
+
+The time recorded in VS Code is genuine and not inflated. However, around 20+ additional hours of work were not recorded because I forgot to set up Hackatime when I got my new laptop. My old laptop had stopped working because of mining, so I had to restore my files from GitHub backups.
+
+Initially, I tried using a static setup and wanted to use PubNub, but it was too complicated for me at that stage. Then I tried Railway, but it wasn't a good experience. It took almost a minute just to wake up the server, and I faced huge errors during almost every deployment.
+
+After that, I tried PubNub again, experimented with Socket.IO, and finally settled on Socket.IO, which I used to complete the project.
+
+In the last few days, I again forgot to connect Hackatime and set it up properly. I spent almost 20 hours working on the project during those days. I even checked whether Hackatime was recording my time, but unfortunately, those hours were already missed.
+
+Please don't deflate my hours too much. I have genuinely spent a lot of time on this project. As I have seen in Hack Club, during the learning stage, we spend most of our time learning, experimenting and building things, and a lot of those hours can go unrecorded.
+
+I really did put in those hours, so please consider them fairly. Thank you!
