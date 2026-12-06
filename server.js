@@ -33,7 +33,7 @@ function createRoomCode() {
     let code
 
     do {
-        code = "MATRIX" + Math.floor(1000 + Math.random() * 9000)
+        code = "MATRIX-" + Math.floor(1000 + Math.random() * 9000)
     } while (rooms.has(code))
 
     return code
