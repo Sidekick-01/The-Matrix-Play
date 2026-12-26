@@ -7,7 +7,7 @@ const { spawn } = require("child_process")
 
 const app = express()
 const server = http.createServer(app)
-const io = new Server(server)
+const io = new Server(server, { path: "/api/socket-io/socket.io" })
 
 app.use(express.static(__dirname))
 
@@ -405,6 +405,10 @@ io.on("connection", socket => {
 
 const PORT = process.env.PORT || 3000;
 
-server.listen(PORT, "0.0.0.0", () => {
-    console.log("Matrix Play running on port " + PORT);
-});
+if (require.main === module) {
+        server.listen(PORT, "0.0.0.0", () => {
+                    console.log("Matrix Play running on port " + PORT);
+        });
+}
+
+module.exports = server
