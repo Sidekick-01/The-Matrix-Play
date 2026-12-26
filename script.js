@@ -9,7 +9,10 @@ if (!username) {
 
 function startMatrix() {
 
-    const socket = io();
+    const socket = io({
+            path: "/api/socket-io/socket.io",
+            transports: ["websocket"]
+    });
     const input = document.querySelector(".command-inner input");
     const monitors = document.querySelectorAll(".monitor");
 
